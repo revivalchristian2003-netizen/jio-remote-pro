@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/theme/app_colors.dart';
 import '../../models/connection_state.dart';
 import '../../services/bluetooth/bluetooth_state_notifier.dart';
@@ -38,7 +39,7 @@ class ConnectionProgressScreen extends ConsumerWidget {
                 RadarPulseRings(
                   size: 210,
                   color: AppColors.electricCyan,
-                  child: Container(
+                  centerChild: Container(
                     width: 86,
                     height: 86,
                     decoration: BoxDecoration(

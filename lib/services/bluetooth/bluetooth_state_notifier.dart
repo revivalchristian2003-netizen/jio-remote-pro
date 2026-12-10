@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../models/bluetooth_device_info.dart';
 import '../../models/connection_state.dart';
 import '../../models/gatt_inspection_report.dart';
@@ -75,9 +77,8 @@ class BluetoothControllerState {
     this.reconnectAttempt = 0,
   });
 
-  factory BluetoothControllerState.initial() => BluetoothControllerState(
-        adapterStatus: BluetoothAdapterStatus.initial(),
-      );
+  factory BluetoothControllerState.initial() =>
+      BluetoothControllerState(adapterStatus: BluetoothAdapterStatus.initial());
 
   bool get isConnected =>
       connectionState == BtConnectionState.connected && connectedDevice != null;
@@ -105,11 +106,14 @@ class BluetoothControllerState {
       connectionState: connectionState ?? this.connectionState,
       discoveredDevices: discoveredDevices ?? this.discoveredDevices,
       selectedDevice: selectedDevice ?? this.selectedDevice,
-      connectedDevice:
-          clearConnectedDevice ? null : (connectedDevice ?? this.connectedDevice),
+      connectedDevice: clearConnectedDevice
+          ? null
+          : (connectedDevice ?? this.connectedDevice),
       isScanning: isScanning ?? this.isScanning,
       hidAppRegistered: hidAppRegistered ?? this.hidAppRegistered,
-      lastErrorMessage: clearError ? null : (lastErrorMessage ?? this.lastErrorMessage),
+      lastErrorMessage: clearError
+          ? null
+          : (lastErrorMessage ?? this.lastErrorMessage),
       lastCommandFeedback: lastCommandFeedback ?? this.lastCommandFeedback,
       gattReport: gattReport ?? this.gattReport,
       isInspectingGatt: isInspectingGatt ?? this.isInspectingGatt,
@@ -122,16 +126,17 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
   final BluetoothService _service;
   final HapticService _haptics;
   final Future<void> Function(BluetoothDeviceInfo device)? _onSaveLastDevice;
+
   StreamSubscription<BluetoothEvent>? _subscription;
 
   BluetoothStateNotifier({
     required BluetoothService service,
     required HapticService haptics,
     Future<void> Function(BluetoothDeviceInfo device)? onSaveLastDevice,
-  })  : _service = service,
-        _haptics = haptics,
-        _onSaveLastDevice = onSaveLastDevice,
-        super(BluetoothControllerState.initial()) {
+  }) : _service = service,
+       _haptics = haptics,
+       _onSaveLastDevice = onSaveLastDevice,
+       super(BluetoothControllerState.initial()) {
     _listenToEvents();
     refreshStatus();
   }
@@ -141,14 +146,13 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
       _subscription = _service.events.listen(
         _handleEvent,
         onError: (Object error) {
-          state = state.copyWith(
-            lastErrorMessage: error.toString(),
-          );
+          state = state.copyWith(lastErrorMessage: error.toString());
         },
       );
     } on MissingPluginException {
       state = state.copyWith(
-        lastErrorMessage: 'Native Bluetooth channel is unavailable in this runtime.',
+        lastErrorMessage:
+            'Native Bluetooth channel is unavailable in this runtime.',
       );
     }
   }
@@ -157,27 +161,38 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     switch (event) {
       case DeviceDiscoveredEvent(:final device):
         final list = List<BluetoothDeviceInfo>.from(state.discoveredDevices);
+
         final idx = list.indexWhere((d) => d.address == device.address);
+
         if (idx >= 0) {
           list[idx] = device;
         } else {
           list.add(device);
         }
+
         list.sort((a, b) {
           if (a.isLikelyJioStb != b.isLikelyJioStb) {
             return a.isLikelyJioStb ? -1 : 1;
           }
           return b.rssi.compareTo(a.rssi);
         });
+
         state = state.copyWith(discoveredDevices: list);
 
-      case ConnectionStateChangedEvent(:final state: nextState, :final device, :final reason):
+      case ConnectionStateChangedEvent(
+        state: final nextState,
+        device: final device,
+        reason: final reason,
+      ):
         final isConnected = nextState == BtConnectionState.connected;
+
         final isScanning = nextState == BtConnectionState.scanning;
+
         if (isConnected && device != null) {
           _onSaveLastDevice?.call(device);
           _haptics.trigger(HapticIntensity.heavy);
         }
+
         state = state.copyWith(
           connectionState: nextState,
           connectedDevice: isConnected ? device : null,
@@ -210,12 +225,15 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     try {
       final status = await _service.getStatus();
       final bonded = await _service.getBondedDevices();
+
       final merged = List<BluetoothDeviceInfo>.from(state.discoveredDevices);
+
       for (final dev in bonded) {
         if (!merged.any((d) => d.address == dev.address)) {
           merged.add(dev);
         }
       }
+
       state = state.copyWith(
         adapterStatus: status,
         hidAppRegistered: status.hidAppRegistered,
@@ -228,7 +246,8 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
       state = state.copyWith(lastErrorMessage: e.message ?? e.code);
     } on MissingPluginException {
       state = state.copyWith(
-        lastErrorMessage: 'Native Bluetooth plugin unavailable in headless environment.',
+        lastErrorMessage:
+            'Native Bluetooth plugin unavailable in headless environment.',
       );
     }
   }
@@ -239,11 +258,14 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
       isScanning: true,
       discoveredDevices: const [],
     );
+
     try {
       final ok = await _service.startScan();
+
       if (!ok) {
         state = state.copyWith(isScanning: false);
       }
+
       return ok;
     } on PlatformException catch (e) {
       state = state.copyWith(
@@ -251,6 +273,7 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
         connectionState: BtConnectionState.failed,
         lastErrorMessage: e.message ?? 'Failed to start Bluetooth scan.',
       );
+
       return false;
     }
   }
@@ -259,6 +282,7 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     try {
       await _service.stopScan();
     } catch (_) {}
+
     state = state.copyWith(isScanning: false);
   }
 
@@ -274,24 +298,30 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
           ? BtConnectionState.connecting
           : BtConnectionState.pairing,
     );
+
     try {
       if (!device.isBonded && !state.isIosPlatform) {
         final paired = await _service.pairDevice(device.address);
+
         if (!paired) {
           state = state.copyWith(
             connectionState: BtConnectionState.failed,
             lastErrorMessage: 'Bluetooth bonding did not complete.',
           );
+
           return false;
         }
       }
+
       state = state.copyWith(connectionState: BtConnectionState.connecting);
+
       return await _service.connect(device.address);
     } on PlatformException catch (e) {
       state = state.copyWith(
         connectionState: BtConnectionState.failed,
         lastErrorMessage: e.message ?? 'Connection failed.',
       );
+
       return false;
     }
   }
@@ -302,16 +332,19 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
       reconnectAttempt: state.reconnectAttempt + 1,
       clearError: true,
     );
+
     try {
       if (fallbackAddress != null && fallbackAddress.isNotEmpty) {
         return await _service.connect(fallbackAddress);
       }
+
       return await _service.reconnect();
     } on PlatformException catch (e) {
       state = state.copyWith(
         connectionState: BtConnectionState.failed,
         lastErrorMessage: e.message ?? 'Reconnection failed.',
       );
+
       return false;
     }
   }
@@ -322,6 +355,7 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     } on PlatformException catch (e) {
       state = state.copyWith(lastErrorMessage: e.message);
     }
+
     state = state.copyWith(
       connectionState: BtConnectionState.disconnected,
       clearConnectedDevice: true,
@@ -333,31 +367,43 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     HapticIntensity haptic = HapticIntensity.light,
   }) async {
     await _haptics.trigger(haptic);
+
     if (!state.isConnected) {
       state = state.copyWith(
         lastCommandFeedback:
             'Not connected: Connect to JMSD200A over Bluetooth first.',
       );
+
       return false;
     }
+
     try {
       final ok = await _service.sendCommand(command);
+
       state = state.copyWith(
         lastCommandFeedback: ok
             ? 'Sent ${command.label} via HID'
             : 'Failed to transmit ${command.label}',
       );
+
       return ok;
     } on PlatformException catch (e) {
       state = state.copyWith(
-        lastCommandFeedback: e.message ?? 'Command unsupported on this platform.',
+        lastCommandFeedback:
+            e.message ?? 'Command unsupported on this platform.',
       );
+
       return false;
     }
   }
 
-  Future<bool> sendPointerMove(int dx, int dy, {bool leftButton = false}) async {
+  Future<bool> sendPointerMove(
+    int dx,
+    int dy, {
+    bool leftButton = false,
+  }) async {
     if (!state.isConnected) return false;
+
     try {
       return await _service.sendPointerMove(dx, dy, leftButton: leftButton);
     } on PlatformException {
@@ -367,8 +413,10 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
 
   Future<void> inspectGatt(String address) async {
     state = state.copyWith(isInspectingGatt: true, clearError: true);
+
     try {
       final report = await _service.inspectGatt(address);
+
       state = state.copyWith(isInspectingGatt: false, gattReport: report);
     } on PlatformException catch (e) {
       state = state.copyWith(
@@ -395,8 +443,11 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+
     final haptics = prefs.getBool('haptics_enabled') ?? true;
+
     _hapticService.enabled = haptics;
+
     state = state.copyWith(
       hapticsEnabled: haptics,
       autoReconnectEnabled: prefs.getBool('auto_reconnect') ?? true,
@@ -410,24 +461,28 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
   Future<void> setHapticsEnabled(bool enabled) async {
     _hapticService.enabled = enabled;
     state = state.copyWith(hapticsEnabled: enabled);
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('haptics_enabled', enabled);
   }
 
   Future<void> setAutoReconnectEnabled(bool enabled) async {
     state = state.copyWith(autoReconnectEnabled: enabled);
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('auto_reconnect', enabled);
   }
 
   Future<void> setTouchpadMouseMode(bool enabled) async {
     state = state.copyWith(touchpadMouseMode: enabled);
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('touchpad_mouse_mode', enabled);
   }
 
   Future<void> markOnboardingCompleted() async {
     state = state.copyWith(onboardingCompleted: true);
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_completed', true);
   }
@@ -437,7 +492,9 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
       lastDeviceAddress: device.address,
       lastDeviceName: device.name,
     );
+
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.setString('last_device_address', device.address);
     await prefs.setString('last_device_name', device.name);
   }
@@ -445,24 +502,27 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
 final hapticServiceProvider = Provider<HapticService>((ref) => HapticService());
 
-final permissionServiceProvider =
-    Provider<PermissionService>((ref) => PermissionService());
+final permissionServiceProvider = Provider<PermissionService>(
+  (ref) => PermissionService(),
+);
 
-final bluetoothServiceProvider =
-    Provider<BluetoothService>((ref) => PlatformBluetoothService());
+final bluetoothServiceProvider = Provider<BluetoothService>(
+  (ref) => PlatformBluetoothService(),
+);
 
 final appSettingsProvider =
     StateNotifierProvider<AppSettingsNotifier, AppSettingsState>((ref) {
-  return AppSettingsNotifier(ref.watch(hapticServiceProvider));
-});
+      return AppSettingsNotifier(ref.watch(hapticServiceProvider));
+    });
 
 final bluetoothStateProvider =
-    StateNotifierProvider<BluetoothStateNotifier, BluetoothControllerState>(
-        (ref) {
-  return BluetoothStateNotifier(
-    service: ref.watch(bluetoothServiceProvider),
-    haptics: ref.watch(hapticServiceProvider),
-    onSaveLastDevice: (device) =>
-        ref.read(appSettingsProvider.notifier).saveLastDevice(device),
-  );
-});
+    StateNotifierProvider<BluetoothStateNotifier, BluetoothControllerState>((
+      ref,
+    ) {
+      return BluetoothStateNotifier(
+        service: ref.watch(bluetoothServiceProvider),
+        haptics: ref.watch(hapticServiceProvider),
+        onSaveLastDevice: (device) =>
+            ref.read(appSettingsProvider.notifier).saveLastDevice(device),
+      );
+    });

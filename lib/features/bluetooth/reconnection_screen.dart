@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/theme/app_colors.dart';
 import '../../models/connection_state.dart';
 import '../../services/bluetooth/bluetooth_state_notifier.dart';
@@ -28,7 +29,8 @@ class ReconnectionScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final targetName =
         bt.selectedDevice?.name ?? settings.lastDeviceName ?? 'Last Paired STB';
-    final targetAddress = bt.selectedDevice?.address ?? settings.lastDeviceAddress;
+    final targetAddress =
+        bt.selectedDevice?.address ?? settings.lastDeviceAddress;
 
     return Scaffold(
       appBar: AppBar(title: const Text('RECONNECTING')),
@@ -43,7 +45,7 @@ class ReconnectionScreen extends ConsumerWidget {
                   size: 190,
                   color: AppColors.vibrantOrange,
                   active: bt.connectionState == BtConnectionState.reconnecting,
-                  child: const Icon(
+                  centerChild: const Icon(
                     Icons.sync_rounded,
                     size: 46,
                     color: AppColors.vibrantOrange,
@@ -86,8 +88,8 @@ class ReconnectionScreen extends ConsumerWidget {
                   onPressed: targetAddress == null
                       ? () => context.go('/discovery')
                       : () => ref
-                          .read(bluetoothStateProvider.notifier)
-                          .reconnect(fallbackAddress: targetAddress),
+                            .read(bluetoothStateProvider.notifier)
+                            .reconnect(fallbackAddress: targetAddress),
                   child: Text(
                     targetAddress == null
                         ? 'SCAN FOR DEVICES'

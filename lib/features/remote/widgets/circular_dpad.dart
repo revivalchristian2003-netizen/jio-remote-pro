@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../app/theme/app_colors.dart';
+
+import '../../../app/theme/app_colors.dart';
 
 class CircularDpad extends StatefulWidget {
   final VoidCallback onUp;
@@ -40,6 +41,7 @@ class _CircularDpadState extends State<CircularDpad> {
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
+
     return SizedBox(
       width: s,
       height: s,
@@ -75,6 +77,7 @@ class _CircularDpadState extends State<CircularDpad> {
               ],
             ),
           ),
+
           // Inner recessed dark metallic disc
           Container(
             width: s - 4,
@@ -94,6 +97,7 @@ class _CircularDpadState extends State<CircularDpad> {
               ),
             ),
           ),
+
           // Directional quadrants
           Positioned(
             top: 14,
@@ -131,6 +135,7 @@ class _CircularDpadState extends State<CircularDpad> {
               onTap: () => _triggerDir('right', widget.onRight),
             ),
           ),
+
           // Central OK Medallion
           GestureDetector(
             onTapDown: (_) => setState(() => _okPressed = true),
@@ -152,8 +157,9 @@ class _CircularDpadState extends State<CircularDpad> {
                       : AppColors.primaryPrismGradient,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.electricCyan
-                          .withValues(alpha: _okPressed ? 0.7 : 0.4),
+                      color: AppColors.electricCyan.withValues(
+                        alpha: _okPressed ? 0.7 : 0.4,
+                      ),
                       blurRadius: _okPressed ? 26 : 18,
                     ),
                   ],
@@ -211,12 +217,7 @@ class _DirPadButton extends StatelessWidget {
           shape: BoxShape.circle,
           color: active ? color.withValues(alpha: 0.25) : Colors.transparent,
           boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.6),
-                    blurRadius: 18,
-                  ),
-                ]
+              ? [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 18)]
               : null,
         ),
         child: Icon(
