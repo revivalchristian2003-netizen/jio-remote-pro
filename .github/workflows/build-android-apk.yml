@@ -26,10 +26,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '9.3.1'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -54,7 +54,7 @@ jobs:
       - name: Generate Android Gradle Wrapper if missing
         run: |
           if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
-            (cd android && gradle wrapper --gradle-version 8.7)
+            (cd android && gradle wrapper --gradle-version 9.3.1)
           fi
 
       - name: Install Flutter dependencies
