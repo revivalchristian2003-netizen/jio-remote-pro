@@ -1,3 +1,4 @@
+
 name: Build JIO REMOTE PRO Android APK
 
 on:
@@ -19,11 +20,11 @@ jobs:
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -33,7 +34,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          channel: stable
           cache: true
 
       - name: Generate Android Gradle Wrapper if missing
@@ -70,6 +71,7 @@ jobs:
               -storepass jioremotepro2025 \
               -keypass jioremotepro2025 \
               -dname "CN=JIO REMOTE PRO, OU=Mobile, O=JioRemotePro, L=Mumbai, ST=MH, C=IN"
+
             cat <<EOF > android/key.properties
           storePassword=jioremotepro2025
           keyPassword=jioremotepro2025
