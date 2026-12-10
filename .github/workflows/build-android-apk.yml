@@ -1,0 +1,92 @@
+name: Build JIO REMOTE PRO Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    name: Analyze, Test & Build Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android Gradle Wrapper if missing
+        run: |
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            (cd android && gradle wrapper --gradle-version 8.7)
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run Flutter static analysis
+        run: flutter analyze
+
+      - name: Run unit, widget & Bluetooth tests
+        run: flutter test
+
+      - name: Configure release signing keystore
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          storeFile=release-keystore.jks
+          EOF
+          else
+            keytool -genkeypair -v \
+              -keystore android/app/release-keystore.jks \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias jioremotepro \
+              -storepass jioremotepro2025 \
+              -keypass jioremotepro2025 \
+              -dname "CN=JIO REMOTE PRO, OU=Mobile, O=JioRemotePro, L=Mumbai, ST=MH, C=IN"
+            cat <<EOF > android/key.properties
+          storePassword=jioremotepro2025
+          keyPassword=jioremotepro2025
+          keyAlias=jioremotepro
+          storeFile=release-keystore.jks
+          EOF
+          fi
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Verify APK output exists
+        run: ls -lh build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload downloadable app-release.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jio-remote-pro-app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
