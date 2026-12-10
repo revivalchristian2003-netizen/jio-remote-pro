@@ -37,6 +37,20 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Configure Android and Flutter SDK paths
+        shell: bash
+        run: |
+          FLUTTER_BIN="$(command -v flutter)"
+          FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd)"
+          ANDROID_SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+          echo "sdk.dir=$ANDROID_SDK" > android/local.properties
+          echo "flutter.sdk=$FLUTTER_SDK" >> android/local.properties
+
+          echo "Android SDK: $ANDROID_SDK"
+          echo "Flutter SDK: $FLUTTER_SDK"
+          cat android/local.properties
+
       - name: Generate Android Gradle Wrapper if missing
         run: |
           if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
@@ -53,6 +67,7 @@ jobs:
         run: flutter test
 
       - name: Configure release signing keystore
+        shell: bash
         run: |
           if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
             echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release-keystore.jks
