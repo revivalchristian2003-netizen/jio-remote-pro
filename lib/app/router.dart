@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../features/bluetooth/bluetooth_discovery_screen.dart';
 import '../features/bluetooth/bluetooth_permission_screen.dart';

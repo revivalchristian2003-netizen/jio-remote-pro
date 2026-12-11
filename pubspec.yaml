@@ -15,6 +15,7 @@ dependencies:
   permission_handler: ^11.3.1
   shared_preferences: ^2.3.3
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
@@ -82,17 +82,17 @@ class _BluetoothPermissionScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GlassSurface(
+                const GlassSurface(
                   glowColor: AppColors.electricCyan,
                   child: Column(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.security_rounded,
                         size: 52,
                         color: AppColors.electricCyan,
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
+                      SizedBox(height: 14),
+                      Text(
                         'Direct Radio Permissions',
                         style: TextStyle(
                           fontSize: 20,
@@ -100,8 +100,8 @@ class _BluetoothPermissionScreenState
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
+                      SizedBox(height: 8),
+                      Text(
                         'JIO REMOTE PRO communicates strictly over Bluetooth without Wi-Fi or location tracking. Grant Bluetooth Scan, Connect, and Advertise permissions to discover and control your JMSD200A.',
                         textAlign: TextAlign.center,
                         style: TextStyle(

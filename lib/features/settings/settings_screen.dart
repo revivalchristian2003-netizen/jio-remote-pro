@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
@@ -37,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
                             'Vibrate softly on remote button & D-pad taps',
                             style: TextStyle(fontSize: 12)),
                         value: settings.hapticsEnabled,
-                        activeColor: AppColors.electricCyan,
+                        activeThumbColor: AppColors.electricCyan,
                         onChanged: settingsNotifier.setHapticsEnabled,
                       ),
                       const Divider(color: Colors.white12),
@@ -48,7 +48,7 @@ class SettingsScreen extends ConsumerWidget {
                             'Offer quick reconnection to last paired JMSD200A',
                             style: TextStyle(fontSize: 12)),
                         value: settings.autoReconnectEnabled,
-                        activeColor: AppColors.ultraviolet,
+                        activeThumbColor: AppColors.ultraviolet,
                         onChanged: settingsNotifier.setAutoReconnectEnabled,
                       ),
                       const Divider(color: Colors.white12),
@@ -59,7 +59,7 @@ class SettingsScreen extends ConsumerWidget {
                             'Use Touchpad as relative mouse cursor instead of D-pad swipe',
                             style: TextStyle(fontSize: 12)),
                         value: settings.touchpadMouseMode,
-                        activeColor: AppColors.neonMagenta,
+                        activeThumbColor: AppColors.neonMagenta,
                         onChanged: settingsNotifier.setTouchpadMouseMode,
                       ),
                     ],
@@ -121,3 +121,4 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+

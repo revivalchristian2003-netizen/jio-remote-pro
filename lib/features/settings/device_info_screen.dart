@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/constants/device_specs.dart';
@@ -25,12 +25,12 @@ class DeviceInfoScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GlassSurface(
+                const GlassSurface(
                   glowColor: AppColors.electricCyan,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'TARGET HARDWARE PROFILE',
                         style: TextStyle(
                           fontSize: 11,
@@ -39,7 +39,7 @@ class DeviceInfoScreen extends ConsumerWidget {
                           color: AppColors.electricCyan,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       _InfoRow('Device Name', DeviceSpecs.targetDeviceName),
                       _InfoRow('Model', DeviceSpecs.targetModel),
                       _InfoRow('Operating System', DeviceSpecs.targetOs),
