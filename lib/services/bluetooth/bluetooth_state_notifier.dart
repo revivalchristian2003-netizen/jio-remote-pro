@@ -366,7 +366,7 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     RemoteCommand command, {
     HapticIntensity haptic = HapticIntensity.light,
   }) async {
-    await _haptics.trigger(haptic);
+    unawaited(_haptics.trigger(haptic).catchError((Object _) {}));
 
     if (!state.isConnected) {
       state = state.copyWith(

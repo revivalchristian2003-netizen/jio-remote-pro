@@ -22,6 +22,8 @@ void main() {
     final fakeService = FakeBluetoothService();
     final router = createAppRouter(initialLocation: '/remote');
 
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -65,8 +67,9 @@ void main() {
 
     expect(fakeService.sentCommands, contains(RemoteCommand.home));
 
-    await tester.tap(find.text('123'));
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('KEYPAD 0-9'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('CHANNEL KEYPAD'), findsOneWidget);
   });
 }
