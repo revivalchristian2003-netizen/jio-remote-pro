@@ -4,3 +4,5 @@
 -keep class io.flutter.util.** { *; }
 -keep class io.flutter.view.** { *; }
 -keep class io.flutter.embedding.** { *; }
+
+-dontwarn com.google.android.play.core.**

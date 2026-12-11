@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../models/remote_command.dart';
@@ -22,6 +24,62 @@ class _TouchpadScreenState extends ConsumerState<TouchpadScreen> {
   final List<Offset> _trail = [];
   Offset _accumulatedDelta = Offset.zero;
   String _lastGestureLabel = 'Swipe to navigate · Tap for OK';
+
+  // Air mouse (phone motion -> cursor)
+  bool _airMouse = false;
+  StreamSubscription<GyroscopeEvent>? _gyroSub;
+  static const double _airGain = 18.0;
+  static const double _airDeadZone = 0.04;
+
+  // Vertical scroll strip
+  double _scrollAccum = 0;
+
+  void _toggleAirMouse(bool enabled) {
+    setState(() => _airMouse = enabled);
+    _gyroSub?.cancel();
+    _gyroSub = null;
+    if (!enabled) return;
+    final notifier = ref.read(bluetoothStateProvider.notifier);
+    _gyroSub = gyroscopeEventStream(
+      samplingPeriod: SensorInterval.gameInterval,
+    ).listen((e) {
+      final yaw = e.z.abs() < _airDeadZone ? 0.0 : e.z;
+      final pitch = e.x.abs() < _airDeadZone ? 0.0 : e.x;
+      final dx = (-yaw * _airGain).round();
+      final dy = (-pitch * _airGain).round();
+      if (dx != 0 || dy != 0) {
+        notifier.sendPointerMove(dx, dy);
+      }
+    });
+  }
+
+  void _onScrollUpdate(DragUpdateDetails d) {
+    _scrollAccum += d.delta.dy;
+    const step = 28.0;
+    final notifier = ref.read(bluetoothStateProvider.notifier);
+    while (_scrollAccum.abs() >= step) {
+      final down = _scrollAccum > 0;
+      notifier.sendCommand(
+          down ? RemoteCommand.dpadDown : RemoteCommand.dpadUp);
+      _scrollAccum += down ? -step : step;
+      setState(() => _lastGestureLabel = down ? 'Scroll Down' : 'Scroll Up');
+    }
+  }
+
+  void _click() {
+    final notifier = ref.read(bluetoothStateProvider.notifier);
+    notifier.sendPointerMove(0, 0, leftButton: true);
+    Future.delayed(
+      const Duration(milliseconds: 50),
+      () => notifier.sendPointerMove(0, 0, leftButton: false),
+    );
+  }
+
+  @override
+  void dispose() {
+    _gyroSub?.cancel();
+    super.dispose();
+  }
 
   void _onPanUpdate(DragUpdateDetails details) {
     setState(() {
@@ -88,12 +146,26 @@ class _TouchpadScreenState extends ConsumerState<TouchpadScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
                     ConnectionStatusBanner(
                       state: bt.connectionState,
                       deviceName: bt.connectedDevice?.name,
+                    ),
+                    FilterChip(
+                      selected: _airMouse,
+                      label: const Text(
+                        'AIR MOUSE',
+                        style: TextStyle(
+                            fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
+                      selectedColor:
+                          AppColors.vibrantOrange.withValues(alpha: 0.25),
+                      onSelected: _toggleAirMouse,
                     ),
                     FilterChip(
                       selected: settings.touchpadMouseMode,
@@ -115,14 +187,14 @@ class _TouchpadScreenState extends ConsumerState<TouchpadScreen> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: GestureDetector(
+                  child: Row(
+                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                   children: [
+                   Expanded(
+                   child: GestureDetector(
                     onTap: () {
-                      if (settings.touchpadMouseMode) {
-                        notifier.sendPointerMove(0, 0, leftButton: true);
-                        Future.delayed(
-                          const Duration(milliseconds: 50),
-                          () => notifier.sendPointerMove(0, 0, leftButton: false),
-                        );
+                      if (settings.touchpadMouseMode || _airMouse) {
+                        _click();
                       } else {
                         notifier.sendCommand(RemoteCommand.ok,
                             haptic: HapticIntensity.medium);
@@ -134,7 +206,7 @@ class _TouchpadScreenState extends ConsumerState<TouchpadScreen> {
                           haptic: HapticIntensity.heavy);
                       setState(() => _lastGestureLabel = 'Long Press → Menu');
                     },
-                    onPanUpdate: _onPanUpdate,
+                    onPanUpdate: _airMouse ? null : _onPanUpdate,
                     onPanEnd: _onPanEnd,
                     child: GlassSurface(
                       glowColor: AppColors.electricCyan,
@@ -182,6 +254,59 @@ class _TouchpadScreenState extends ConsumerState<TouchpadScreen> {
                         ],
                       ),
                     ),
+                  ),
+                   ),
+                   const SizedBox(width: 10),
+                   GestureDetector(
+                     onVerticalDragUpdate: _onScrollUpdate,
+                     onVerticalDragEnd: (_) => _scrollAccum = 0,
+                     onTap: () {
+                       if (settings.touchpadMouseMode || _airMouse) {
+                         _click();
+                       } else {
+                         notifier.sendCommand(RemoteCommand.ok,
+                             haptic: HapticIntensity.medium);
+                       }
+                       setState(() => _lastGestureLabel = 'Tap → OK / Click');
+                     },
+                     child: GlassSurface(
+                       glowColor: AppColors.ultraviolet,
+                       borderColor:
+                           AppColors.ultraviolet.withValues(alpha: 0.45),
+                       padding: EdgeInsets.zero,
+                       child: const SizedBox(
+                         width: 52,
+                         child: Column(
+                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                           children: [
+                             Padding(
+                               padding: EdgeInsets.only(top: 10),
+                               child: Icon(Icons.keyboard_arrow_up_rounded,
+                                   color: AppColors.textSecondary),
+                             ),
+                             RotatedBox(
+                               quarterTurns: 3,
+                               child: Text(
+                                 'SCROLL',
+                                 style: TextStyle(
+                                   fontSize: 11,
+                                   fontWeight: FontWeight.w800,
+                                   letterSpacing: 2,
+                                   color: AppColors.textSecondary,
+                                 ),
+                               ),
+                             ),
+                             Padding(
+                               padding: EdgeInsets.only(bottom: 10),
+                               child: Icon(Icons.keyboard_arrow_down_rounded,
+                                   color: AppColors.textSecondary),
+                             ),
+                           ],
+                         ),
+                       ),
+                     ),
+                   ),
+                   ],
                   ),
                 ),
               ),

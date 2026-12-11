@@ -70,6 +70,14 @@ class FakeBluetoothService implements BluetoothService {
           {bool leftButton = false}) async =>
       true;
 
+  final List<String> sentKeys = [];
+
+  @override
+  Future<bool> sendKey(String key) async {
+    sentKeys.add(key);
+    return true;
+  }
+
   @override
   Future<GattInspectionReport> inspectGatt(String address) async {
     return GattInspectionReport(

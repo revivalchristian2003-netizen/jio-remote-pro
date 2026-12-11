@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_colors.dart';
 import '../../models/remote_command.dart';
@@ -21,6 +21,51 @@ class NumericKeypadScreen extends ConsumerStatefulWidget {
 
 class _NumericKeypadScreenState extends ConsumerState<NumericKeypadScreen> {
   String _channelBuffer = '';
+
+  // Full text keyboard -> HID keyboard
+  final TextEditingController _textCtrl = TextEditingController();
+  String _lastText = '';
+
+  Future<void> _queue = Future.value();
+
+  void _enqueue(List<String> keys) {
+    final notifier = ref.read(bluetoothStateProvider.notifier);
+    _queue = _queue.then((_) async {
+      for (final k in keys) {
+        await notifier.sendKey(k);
+        // HID release is sent after 45 ms; wait so repeated letters register.
+        await Future<void>.delayed(const Duration(milliseconds: 70));
+      }
+    });
+  }
+
+  void _onTextChanged(String value) {
+    final old = _lastText;
+    _lastText = value;
+    int common = 0;
+    while (common < old.length &&
+        common < value.length &&
+        old[common] == value[common]) {
+      common++;
+    }
+    _enqueue([
+      for (int i = 0; i < old.length - common; i++) 'delete',
+      for (final ch in value.substring(common).split(''))
+        ch == ' ' ? 'space' : ch,
+    ]);
+  }
+
+  void _onTextSubmitted(String _) {
+    _enqueue(['enter']);
+    _textCtrl.clear();
+    _lastText = '';
+  }
+
+  @override
+  void dispose() {
+    _textCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _pressDigit(String digit, RemoteCommand cmd) async {
     setState(() {
@@ -89,6 +134,31 @@ class _NumericKeypadScreenState extends ConsumerState<NumericKeypadScreen> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: GlassSurface(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  glowColor: AppColors.ultraviolet,
+                  child: TextField(
+                    controller: _textCtrl,
+                    onChanged: _onTextChanged,
+                    onSubmitted: _onTextSubmitted,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.send,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      icon: Icon(Icons.keyboard_rounded,
+                          color: AppColors.ultraviolet),
+                      hintText: 'Type here to send to TV',
+                      hintStyle: TextStyle(color: AppColors.textSecondary),
+                    ),
                   ),
                 ),
               ),

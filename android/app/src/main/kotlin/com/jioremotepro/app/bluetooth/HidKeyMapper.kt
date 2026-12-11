@@ -98,6 +98,62 @@ object HidKeyMapper {
             "backspace" -> keyboard(0x2A)
             "info" -> consumer(0x0209) // AC Properties / Info
 
+            else -> if (command.startsWith("key:")) mapChar(command.substring(4)) else null
+        }
+    }
+
+    private const val SHIFT = 0x02
+
+    /** Full keyboard: "key:a", "key:A", "key:@", "key:space", "key:enter", "key:tab", "key:esc", "key:delete" */
+    private fun mapChar(key: String): HidReportPayload? {
+        when (key) {
+            "space" -> return keyboard(0x2C)
+            "enter" -> return keyboard(0x28)
+            "tab" -> return keyboard(0x2B)
+            "esc" -> return keyboard(0x29)
+            "delete" -> return keyboard(0x2A)
+        }
+        if (key.length != 1) return null
+        val c = key[0]
+        return when (c) {
+            in 'a'..'z' -> keyboard(0x04 + (c - 'a'))
+            in 'A'..'Z' -> keyboard(0x04 + (c - 'A'), SHIFT)
+            in '1'..'9' -> keyboard(0x1E + (c - '1'))
+            '0' -> keyboard(0x27)
+            ' ' -> keyboard(0x2C)
+            '\n' -> keyboard(0x28)
+            '!' -> keyboard(0x1E, SHIFT)
+            '@' -> keyboard(0x1F, SHIFT)
+            '#' -> keyboard(0x20, SHIFT)
+            '$' -> keyboard(0x21, SHIFT)
+            '%' -> keyboard(0x22, SHIFT)
+            '^' -> keyboard(0x23, SHIFT)
+            '&' -> keyboard(0x24, SHIFT)
+            '*' -> keyboard(0x25, SHIFT)
+            '(' -> keyboard(0x26, SHIFT)
+            ')' -> keyboard(0x27, SHIFT)
+            '-' -> keyboard(0x2D)
+            '_' -> keyboard(0x2D, SHIFT)
+            '=' -> keyboard(0x2E)
+            '+' -> keyboard(0x2E, SHIFT)
+            '[' -> keyboard(0x2F)
+            '{' -> keyboard(0x2F, SHIFT)
+            ']' -> keyboard(0x30)
+            '}' -> keyboard(0x30, SHIFT)
+            '\\' -> keyboard(0x31)
+            '|' -> keyboard(0x31, SHIFT)
+            ';' -> keyboard(0x33)
+            ':' -> keyboard(0x33, SHIFT)
+            '\'' -> keyboard(0x34)
+            '"' -> keyboard(0x34, SHIFT)
+            '`' -> keyboard(0x35)
+            '~' -> keyboard(0x35, SHIFT)
+            ',' -> keyboard(0x36)
+            '<' -> keyboard(0x36, SHIFT)
+            '.' -> keyboard(0x37)
+            '>' -> keyboard(0x37, SHIFT)
+            '/' -> keyboard(0x38)
+            '?' -> keyboard(0x38, SHIFT)
             else -> null
         }
     }

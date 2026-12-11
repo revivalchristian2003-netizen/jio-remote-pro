@@ -106,6 +106,7 @@ abstract class BluetoothService {
   Future<bool> disconnect();
   Future<bool> sendCommand(RemoteCommand command);
   Future<bool> sendPointerMove(int dx, int dy, {bool leftButton = false});
+  Future<bool> sendKey(String key);
   Future<GattInspectionReport> inspectGatt(String address);
   void dispose();
 }
@@ -218,6 +219,15 @@ class PlatformBluetoothService implements BluetoothService {
     return (await _methodChannel.invokeMethod<bool>(
           'sendPointerMove',
           {'dx': dx, 'dy': dy, 'leftButton': leftButton},
+        )) ??
+        false;
+  }
+
+  @override
+  Future<bool> sendKey(String key) async {
+    return (await _methodChannel.invokeMethod<bool>(
+          'sendCommand',
+          {'command': 'key:$key'},
         )) ??
         false;
   }

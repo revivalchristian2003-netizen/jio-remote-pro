@@ -411,6 +411,22 @@ class BluetoothStateNotifier extends StateNotifier<BluetoothControllerState> {
     }
   }
 
+  Future<bool> sendKey(String key) async {
+    unawaited(_haptics.trigger(HapticIntensity.light).catchError((Object _) {}));
+    if (!state.isConnected) {
+      state = state.copyWith(
+        lastCommandFeedback:
+            'Not connected: Connect to JMSD200A over Bluetooth first.',
+      );
+      return false;
+    }
+    try {
+      return await _service.sendKey(key);
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<void> inspectGatt(String address) async {
     state = state.copyWith(isInspectingGatt: true, clearError: true);
 

@@ -37,12 +37,46 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     );
 
     if (widget.autoNavigate) {
-      Future.delayed(const Duration(milliseconds: 2200), () {
-        if (!mounted) return;
-        final done = ref.read(appSettingsProvider).onboardingCompleted;
-        context.go(done ? '/permissions' : '/onboarding');
-      });
+      Future.delayed(const Duration(milliseconds: 2200), _routeOnLaunch);
     }
+  }
+
+  Future<void> _routeOnLaunch() async {
+    if (!mounted) return;
+    final settings = ref.read(appSettingsProvider);
+    final bt = ref.read(bluetoothStateProvider.notifier);
+
+    if (!settings.onboardingCompleted) {
+      context.go('/onboarding');
+      return;
+    }
+
+    try {
+      await bt.refreshStatus();
+    } catch (_) {}
+    if (!mounted) return;
+
+    if (ref.read(bluetoothStateProvider).isConnected) {
+      context.go('/remote');
+      return;
+    }
+
+    final last = settings.lastDeviceAddress;
+    if (settings.autoReconnectEnabled && last != null && last.isNotEmpty) {
+      bool ok = false;
+      try {
+        ok = await bt
+            .reconnect(fallbackAddress: last)
+            .timeout(const Duration(seconds: 6), onTimeout: () => false);
+      } catch (_) {}
+      if (!mounted) return;
+      if (ok || ref.read(bluetoothStateProvider).isConnected) {
+        context.go('/remote');
+        return;
+      }
+    }
+
+    context.go('/permissions');
   }
 
   @override
